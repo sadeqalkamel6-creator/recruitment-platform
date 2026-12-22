@@ -1,0 +1,96 @@
+openapi: 3.1.0
+info:
+  title: Smart Recruitment Platform API
+  version: 0.1.0
+  description: Draft contract for /api/v1. Mirrors Foundation Document section 10.
+servers:
+  - url: /api/v1
+paths:
+  /jobs:
+    get:
+      summary: Search published jobs
+      parameters:
+        - {name: q, in: query, schema: {type: string}}
+        - {name: work_type, in: query, schema: {type: string, enum: [onsite, hybrid, remote]}}
+        - {name: cursor, in: query, schema: {type: string}}
+      responses:
+        '200': {description: Paginated list of published jobs}
+  /jobs/{slug}:
+    get:
+      summary: Public job detail
+      parameters:
+        - {name: slug, in: path, required: true, schema: {type: string}}
+      responses:
+        '200': {description: Job detail}
+        '404': {description: Not found or not published}
+  /me/recommendations:
+    get:
+      summary: Ranked job recommendations with explanations
+      security: [{sanctum: []}]
+      responses:
+        '200': {description: Recommendations with match_result explanations}
+        '403': {description: Candidate role required}
+  /jobs/{id}/applications:
+    post:
+      summary: Apply to a published job
+      description: Stores an immutable CV snapshot. Duplicate applications are rejected.
+      security: [{sanctum: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cv_file_id]
+              properties:
+                cv_file_id: {type: integer}
+                cover_letter: {type: string, maxLength: 2000}
+      responses:
+        '201': {description: Application created}
+        '409': {description: Already applied}
+        '422': {description: Validation failed}
+  /company/jobs/{id}/applicants:
+    get:
+      summary: Ranked applicants with score explanations
+      description: Scoped to the authenticated company. Returns 404 for other companies' jobs.
+      security: [{sanctum: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200': {description: Ranked applicants, each with score components and missing skills}
+        '404': {description: Not found or outside tenant scope}
+  /company/applications/{id}/stage:
+    patch:
+      summary: Change application status (human action, recorded)
+      security: [{sanctum: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [to_status]
+              properties:
+                to_status: {type: string, enum: [under_review, shortlisted, interview, offer, hired, rejected]}
+                reason_code: {type: string}
+                note: {type: string}
+      responses:
+        '200': {description: Status changed and recorded in history}
+        '403': {description: Role not permitted}
+  /company/applications/{id}/cv:
+    get:
+      summary: Temporary signed URL to the CV snapshot (5 minutes), logged
+      security: [{sanctum: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200': {description: Signed URL}
+components:
+  securitySchemes:
+    sanctum:
+      type: http
+      scheme: bearer

@@ -1,0 +1,11 @@
+{
+  "app": { "name": "Smart Recruitment Platform" },
+  "home": {
+    "title": "Smarter hiring, human decisions",
+    "subtitle": "A platform that understands skills, experience and requirements, and explains every recommendation.",
+    "candidate": "I'm looking for a job",
+    "employer": "I'm hiring",
+    "status": "The platform is under development. The backend and hosting are not yet deployed."
+  },
+  "lang": { "switch": "العربية" }
+}
